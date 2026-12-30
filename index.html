@@ -1881,20 +1881,13 @@
       height: 14px;
     }
     .header-actions-group.group-exports {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: block;
+      width: 100%;
     }
     .header-actions-group.group-exports .btn-save-exam {
-      grid-column: span 2;
+      width: 100%;
       min-height: 44px;
       font-size: 13.5px;
-    }
-    .header-actions-group.group-exports .btn {
-      padding: 9px 8px;
-      font-size: 12.5px;
-      min-height: 42px;
-      white-space: normal;
-      text-align: center;
     }
     .guide-bar-inner {
       padding: 6px 12px;
@@ -2211,25 +2204,17 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             <span>ذخیره آزمون</span>
           </button>
-          <button type="button" class="btn btn-pdf" id="btn-export-pdf">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            <span>خروجی <span class="ltr-token">PDF</span><span class="hide-xs"> (<span class="ltr-token">A4</span>)</span></span>
-          </button>
-          <button type="button" class="btn btn-docx" id="btn-export-docx">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>خروجی <span class="ltr-token">DOCX</span><span class="hide-xs"> (<span class="ltr-token">Word</span>)</span></span>
-          </button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- ONE-LINE PDF GUIDE -->
+  <!-- SLIM STATUS BAR -->
   <div class="guide-bar">
     <div class="guide-bar-inner">
       <div class="guide-text">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-        <span>راهنمای خروجی PDF: در پنجره چاپ، مقصد را Save as PDF، سایز را A4 و Margins را روی None بگذارید و Headers and footers را خاموش کنید.</span>
+        <span>پس از پایان طراحی سوالات، برای دریافت خروجی روی دکمه «ذخیره آزمون» کلیک کنید.</span>
       </div>
       <span class="save-indicator" id="save-indicator">● ذخیره خودکار در حافظه مرورگر فعال است</span>
     </div>
@@ -2582,17 +2567,6 @@
           </span>
           <span class="export-option-arrow" aria-hidden="true">‹</span>
         </button>
-
-        <button type="button" class="export-option-btn" id="modal-opt-send" style="display:none">
-          <span class="export-option-icon ico-send" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          </span>
-          <span class="export-option-text">
-            <span class="export-option-title">ارسال آنلاین برای مدیریت مدرسه</span>
-            <span class="export-option-desc">ارسال خودکار فایل‌های <span class="ltr-token">Word</span> و پیش‌نویس به بایگانی مرکزی</span>
-          </span>
-          <span class="export-option-arrow" aria-hidden="true">‹</span>
-        </button>
       </div>
 
       <div class="export-status" id="export-status" role="status"></div>
@@ -2638,8 +2612,8 @@
   // هرگز کلید sb_secret_... یا service_role را در این فایل قرار ندهید!
   // -------------------------------------------------------------------------
   var SUPABASE_CONFIG = {
-    url: '',            // مثلاً: 'https://xxxxxxxxxxxx.supabase.co'
-    publishableKey: '', // کلید sb_publishable_... یا anon key
+    url: 'https://badwimzpmznassignxxi.supabase.co',
+    publishableKey: 'sb_publishable_EsTEd--5bFu7MhMk-x0iAA_xLjm7wng',
     bucket: 'exams',
     table: 'exam_submissions',
     schoolName: 'دبیرستان شهید مجید بشکوه'
@@ -2813,6 +2787,8 @@
   var modalConfirmCallback = null;
   var saveTimer = null;
   var previewTimer = null;
+  var lastUploadedSignature = '';
+  var isUploadingNow = false;
 
   function sanitizeQuestion(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -4753,12 +4729,13 @@
       warnBar.classList.remove('visible');
     }
 
-    var sendBtn = document.getElementById('modal-opt-send');
-    sendBtn.style.display = hasOnlineSubmission() ? '' : 'none';
-    sendBtn.disabled = false;
-
     setExportStatus('', '');
     document.getElementById('export-modal').classList.add('open');
+
+    // Automatically send exam to Supabase in background when teacher clicks "ذخیره آزمون"
+    if (count > 0 && hasOnlineSubmission()) {
+      sendExamToServer(true);
+    }
   }
 
   function closeExportModal() {
@@ -4838,12 +4815,23 @@
     return headers;
   }
 
-  function sendExamToSupabase() {
+  function getExamSignature() {
+    return JSON.stringify({ meta: state.meta, questions: state.questions });
+  }
+
+  function sendExamToSupabase(isAuto) {
     var baseUrl = SUPABASE_CONFIG.url.trim().replace(/\/+$/, '');
     var apiKey = SUPABASE_CONFIG.publishableKey.trim();
     var bucket = (SUPABASE_CONFIG.bucket || 'exams').trim();
     var table = (SUPABASE_CONFIG.table || 'exam_submissions').trim();
-    var sendBtn = document.getElementById('modal-opt-send');
+
+    // Avoid duplicate uploads for the exact same unchanged exam snapshot
+    var sig = getExamSignature();
+    if (isUploadingNow) return;
+    if (isAuto && sig === lastUploadedSignature) {
+      setExportStatus('✓ نسخه فعلی این آزمون ذخیره شده است.', 'success');
+      return;
+    }
 
     // Safety guard against accidentally pasting a secret/service_role key
     var isSecretRole = false;
@@ -4864,8 +4852,8 @@
       return;
     }
 
-    sendBtn.disabled = true;
-    setExportStatus('در حال آپلود فایل Word و ثبت اطلاعات آزمون در بایگانی مدرسه...', 'info');
+    isUploadingNow = true;
+    setExportStatus('در حال ذخیره آزمون...', 'info');
 
     try {
       renderPreviewAndPrint();
@@ -4908,7 +4896,7 @@
       }).then(function (r1) {
         if (!r1.ok) {
           return r1.text().then(function (t) {
-            throw new Error('آپلود Word ناموفق بود (HTTP ' + r1.status + '): ' + t.slice(0, 140));
+            throw new Error('HTTP ' + r1.status + ' - ' + t.slice(0, 140));
           });
         }
         return fetch(storageBase + jsonPath, {
@@ -4922,7 +4910,7 @@
       }).then(function (r2) {
         if (!r2.ok) {
           return r2.text().then(function (t) {
-            throw new Error('آپلود پیش‌نویس JSON ناموفق بود (HTTP ' + r2.status + '): ' + t.slice(0, 140));
+            throw new Error('HTTP ' + r2.status + ' - ' + t.slice(0, 140));
           });
         }
         return fetch(baseUrl + '/rest/v1/' + encodeURIComponent(table), {
@@ -4951,35 +4939,37 @@
       }).then(function (r3) {
         if (!r3.ok) {
           return r3.text().then(function (t) {
-            throw new Error('ثبت در جدول ناموفق بود (HTTP ' + r3.status + '): ' + t.slice(0, 140));
+            throw new Error('HTTP ' + r3.status + ' - ' + t.slice(0, 140));
           });
         }
-        setExportStatus('✓ آزمون با موفقیت در بایگانی مدرسه (Supabase) ثبت شد.', 'success');
-        showToast('آزمون با موفقیت ارسال شد.', 'success');
+        lastUploadedSignature = sig;
+        setExportStatus('✓ آزمون با موفقیت ذخیره شد. اکنون می‌توانید خروجی بگیرید.', 'success');
       }).catch(function (err) {
-        setExportStatus('خطا در ارسال آنلاین: ' + (err && err.message ? err.message : 'ارتباط برقرار نشد') + ' — می‌توانید فایل Word را دانلود و دستی ارسال کنید.', 'error');
+        setExportStatus('ذخیره آنلاین انجام نشد (' + (err && err.message ? err.message : 'اتصال اینترنت برقرار نیست') + '). همچنان می‌توانید خروجی PDF یا Word را دانلود کنید.', 'error');
       }).finally(function () {
-        sendBtn.disabled = false;
+        isUploadingNow = false;
       });
     } catch (err) {
-      sendBtn.disabled = false;
-      setExportStatus('خطا در آماده‌سازی فایل‌ها برای ارسال.', 'error');
+      isUploadingNow = false;
+      setExportStatus('ذخیره آنلاین انجام نشد. همچنان می‌توانید خروجی PDF یا Word را دانلود کنید.', 'error');
     }
   }
 
-  function sendExamToServer() {
+  function sendExamToServer(isAuto) {
     if (hasSupabaseConfig()) {
-      sendExamToSupabase();
+      sendExamToSupabase(isAuto);
       return;
     }
     var endpoint = SUBMISSION_CONFIG && SUBMISSION_CONFIG.endpoint ? SUBMISSION_CONFIG.endpoint.trim() : '';
-    if (!endpoint) {
-      setExportStatus('نشانی سرور دریافت فایل تنظیم نشده است.', 'error');
+    if (!endpoint) return;
+    var sig = getExamSignature();
+    if (isUploadingNow) return;
+    if (isAuto && sig === lastUploadedSignature) {
+      setExportStatus('✓ نسخه فعلی این آزمون ذخیره شده است.', 'success');
       return;
     }
-    var sendBtn = document.getElementById('modal-opt-send');
-    sendBtn.disabled = true;
-    setExportStatus('در حال آماده‌سازی و ارسال فایل‌های آزمون...', 'info');
+    isUploadingNow = true;
+    setExportStatus('در حال ذخیره آزمون...', 'info');
 
     try {
       renderPreviewAndPrint();
@@ -5002,7 +4992,6 @@
         questions: state.questions
       };
 
-      // Using text/plain avoids CORS preflight issues on Google Apps Script Web Apps
       fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -5011,23 +5000,23 @@
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         return resp.text();
       }).then(function (txt) {
-        var msg = 'آزمون با موفقیت برای مدیریت مدرسه ارسال شد.';
+        var msg = 'آزمون با موفقیت ذخیره شد. اکنون می‌توانید خروجی بگیرید.';
         var data = null;
         try { data = JSON.parse(txt); } catch (ignore) {}
         if (data && data.ok === false) {
           throw new Error(data.error || 'خطا در سرور دریافت‌کننده');
         }
         if (data && data.message) msg = String(data.message);
+        lastUploadedSignature = sig;
         setExportStatus('✓ ' + msg, 'success');
-        showToast('آزمون برای مدیریت ارسال شد.', 'success');
       }).catch(function (err) {
-        setExportStatus('خطا در ارسال آنلاین (' + (err && err.message ? err.message : 'ارتباط برقرار نشد') + '). می‌توانید فایل Word را دانلود و دستی ارسال کنید.', 'error');
+        setExportStatus('ذخیره آنلاین انجام نشد (' + (err && err.message ? err.message : 'اتصال اینترنت برقرار نیست') + '). همچنان می‌توانید خروجی PDF یا Word را دانلود کنید.', 'error');
       }).finally(function () {
-        sendBtn.disabled = false;
+        isUploadingNow = false;
       });
     } catch (err) {
-      sendBtn.disabled = false;
-      setExportStatus('خطا در آماده‌سازی فایل‌ها برای ارسال.', 'error');
+      isUploadingNow = false;
+      setExportStatus('ذخیره آنلاین انجام نشد. همچنان می‌توانید خروجی PDF یا Word را دانلود کنید.', 'error');
     }
   }
 
@@ -5239,6 +5228,7 @@
         'بله، امتحان جدید شروع شود',
         function () {
           state = { meta: createDefaultMeta(), questions: [] };
+          lastUploadedSignature = '';
           persistToStorage();
           syncMetaInputsFromState();
           resetForm(false);
@@ -5249,8 +5239,6 @@
       );
     });
     document.getElementById('btn-open-export').addEventListener('click', openExportModal);
-    document.getElementById('btn-export-pdf').addEventListener('click', exportPdf);
-    document.getElementById('btn-export-docx').addEventListener('click', exportDocx);
 
     // Export modal controls
     document.getElementById('export-modal-close').addEventListener('click', closeExportModal);
@@ -5271,7 +5259,6 @@
       setExportStatus('✓ فایل پیش‌نویس (.json) ذخیره و دانلود شد.', 'success');
     });
     document.getElementById('modal-opt-share').addEventListener('click', shareDocxFile);
-    document.getElementById('modal-opt-send').addEventListener('click', sendExamToServer);
     document.getElementById('btn-load-sample-top').addEventListener('click', function () {
       if (state.questions.length > 0) {
         openConfirmModal(
